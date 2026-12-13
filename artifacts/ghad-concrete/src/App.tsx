@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setBaseUrl } from '@/api';
-import { Building2, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Building2, Eye, EyeOff } from 'lucide-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import NotFound from '@/pages/not-found';
 import { Toasts, type Notice, Shell } from '@/components/shared';
@@ -19,16 +19,25 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
   return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
 }
 
-function RoutedPages({ notify, onLogout }: {
+function RoutedPages({
+  notify,
+  onLogout,
+}: {
   notify: (message: string, error?: boolean) => void;
   onLogout: () => void;
 }) {
-  return <RoutedErrorBoundary><Shell onLogout={onLogout}><Switch>
-    <Route path="/" component={() => <HomePage notify={notify} />} />
-    <Route path="/archive" component={() => <ArchivePage notify={notify} />} />
-    <Route path="/mixers" component={() => <MixersPage notify={notify} />} />
-    <Route component={NotFound} />
-  </Switch></Shell></RoutedErrorBoundary>;
+  return (
+    <RoutedErrorBoundary>
+      <Shell onLogout={onLogout}>
+        <Switch>
+          <Route path="/" component={() => <HomePage notify={notify} />} />
+          <Route path="/archive" component={() => <ArchivePage notify={notify} />} />
+          <Route path="/mixers" component={() => <MixersPage notify={notify} />} />
+          <Route component={NotFound} />
+        </Switch>
+      </Shell>
+    </RoutedErrorBoundary>
+  );
 }
 
 type AuthState = 'checking' | 'authenticated' | 'signedOut' | 'serviceError';
@@ -59,17 +68,19 @@ function LoginPage({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ username, password }),
       });
-      const result = await response.json().catch(() => null) as { error?: string } | null;
+      const result = (await response.json().catch(() => null)) as { error?: string } | null;
       if (response.ok) {
         const session = await fetch(`${appBase}/api/auth/session`, {
           credentials: 'same-origin',
           cache: 'no-store',
         });
-        const status = await session.json().catch(() => null) as { authenticated?: boolean } | null;
+        const status = (await session.json().catch(() => null)) as { authenticated?: boolean } | null;
         if (!session.ok || !status?.authenticated) {
-          setError(session.status === 401
-            ? 'تعذّر حفظ جلسة الدخول في المتصفح. افتح النظام في علامة تبويب مستقلة ثم أعد المحاولة.'
-            : 'تعذّر التحقق من جلسة الدخول. حاول مرة أخرى.');
+          setError(
+            session.status === 401
+              ? 'تعذّر حفظ جلسة الدخول في المتصفح. افتح النظام في علامة تبويب مستقلة ثم أعد المحاولة.'
+              : 'تعذّر التحقق من جلسة الدخول. حاول مرة أخرى.',
+          );
           return;
         }
         setPassword('');
@@ -88,71 +99,88 @@ function LoginPage({
     }
   };
 
-  return <main className="login-screen" dir="rtl">
-    <section className="login-card" aria-labelledby="login-title">
-      <div className="login-brand">
-        <div className="brand-mark"><Building2/></div>
-        <div className="brand-title">الغد للباطون الجاهز</div>
-      </div>
-      <div className="login-heading">
-
-        <h1 id="login-title">تسجيل الدخول</h1><p>نظام إدارة مرتجعات الباطون</p>
-      </div>
-
-
-      {serviceError && <div className="login-alert" role="alert">
-        تعذّر التحقق من جلسة الدخول. تحقق من الاتصال ثم أعد المحاولة.
-      </div>}
-      {error && <div className="login-alert" role="alert">{error}</div>}
-
-      <form className="login-form" onSubmit={submit}>
-        <div className="field">
-          <label htmlFor="admin-username">اسم المستخدم</label>
-          <input
-            id="admin-username"
-            className="control"
-            dir="ltr"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            required
-            maxLength={120}
-          />
+  return (
+    <main className="login-screen" dir="rtl">
+      <div className="access">
+        <div className="yard" aria-hidden="true">
+          <img src="/mixer.svg" alt="" />
         </div>
-        <div className="field">
-          <label htmlFor="admin-password">كلمة المرور</label>
-          <div className="password-control">
-            <input
-              id="admin-password"
-              className="control"
-              dir="ltr"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              minLength={8}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-              maxLength={256}
-            />
-            <button
-              type="button"
-              className="password-toggle"
-              onClick={() => setShowPassword((visible) => !visible)}
-              aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
-            >
-              {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-            </button>
+        <section className="login-card" aria-labelledby="login-title">
+          <div className="login-brand">
+            <div className="brand-mark">
+              <Building2 />
+            </div>
+            <div className="brand-title">الغد للباطون الجاهز</div>
           </div>
-        </div>
-        <button type="submit" className="btn btn-primary login-submit" disabled={busy}>
-          {busy ? 'جارٍ التحقق…' : 'تسجيل الدخول'}
-        </button>
-      </form>
-      {serviceError && <button type="button" className="login-retry" onClick={onRetry}>إعادة المحاولة</button>}<div className="login-security-note"><ShieldCheck size={14}/>خاص بفريق الغد للباطون الجاهز</div>
-    </section>
-  </main>;
+          <div className="login-heading">
+            <h1 id="login-title">تسجيل الدخول</h1>
+          </div>
+
+          {serviceError && (
+            <div className="login-alert" role="alert">
+              تعذّر التحقق من جلسة الدخول. تحقق من الاتصال ثم أعد المحاولة.
+            </div>
+          )}
+          {error && (
+            <div className="login-alert" role="alert">
+              {error}
+            </div>
+          )}
+
+          <form className="login-form" onSubmit={submit}>
+            <div className="field">
+              <label htmlFor="admin-username">اسم المستخدم</label>
+              <input
+                id="admin-username"
+                className="control"
+                dir="ltr"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                required
+                maxLength={120}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="admin-password">كلمة المرور</label>
+              <div className="password-control">
+                <input
+                  id="admin-password"
+                  className="control"
+                  dir="ltr"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  minLength={8}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                  maxLength={256}
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+            </div>
+            <button type="submit" className="btn btn-primary login-submit" disabled={busy}>
+              {busy ? 'جارٍ التحقق…' : 'تسجيل الدخول'}
+            </button>
+          </form>
+          {serviceError && (
+            <button type="button" className="login-retry" onClick={onRetry}>
+              إعادة المحاولة
+            </button>
+          )}
+        </section>
+      </div>
+    </main>
+  );
 }
 
 function AppContent() {
@@ -174,7 +202,7 @@ function AppContent() {
       if (response.status === 401) {
         setAuthState('signedOut');
       } else if (response.ok) {
-        const result = await response.json() as { authenticated?: boolean };
+        const result = (await response.json()) as { authenticated?: boolean };
         setAuthState(result.authenticated ? 'authenticated' : 'signedOut');
       } else {
         setAuthState('serviceError');
@@ -221,27 +249,39 @@ function AppContent() {
   }, [notify]);
 
   if (authState === 'checking') {
-    return <main className="login-screen" dir="rtl"><div className="login-loading">جارٍ التحقق من جلسة الدخول…</div></main>;
+    return (
+      <main className="login-screen" dir="rtl">
+        <div className="login-loading">جارٍ الدخول…</div>
+      </main>
+    );
   }
 
   if (authState !== 'authenticated') {
-    return <LoginPage
-      onSuccess={handleLogin}
-      onRetry={() => void checkSession()}
-      serviceError={authState === 'serviceError'}
-    />;
+    return (
+      <LoginPage
+        onSuccess={handleLogin}
+        onRetry={() => void checkSession()}
+        serviceError={authState === 'serviceError'}
+      />
+    );
   }
 
-  return <>
+  return (
+    <>
       <WouterRouter base={appBase}>
         <RoutedPages notify={notify} onLogout={() => void handleLogout()} />
       </WouterRouter>
       <Toasts notices={notices} dismiss={dismiss} />
-  </>;
+    </>
+  );
 }
 
 function App() {
-  return <QueryClientProvider client={queryClient}><AppContent /></QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AppContent />
+    </QueryClientProvider>
+  );
 }
 
 export default App;
