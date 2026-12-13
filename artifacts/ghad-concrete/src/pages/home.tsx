@@ -242,7 +242,7 @@ export default function HomePage({ notify }: { notify: (message: string, error?:
                 <span aria-live="polite">{cubicMeters(netWeightKg)} م³</span>
                 <button className="btn btn-primary" disabled={scaleLoading || pending}>
                   <Check />
-                  {pending ? 'جارٍ الحفظ…' : 'حفظ المرتجع'}
+                  {pending ? 'جارٍ الحفظ…' : 'حفظ'}
                 </button>
               </div>
             </fieldset>
@@ -251,7 +251,7 @@ export default function HomePage({ notify }: { notify: (message: string, error?:
         <aside className="ticket">
           <header>
             <Boxes />
-            كمية المرتجع
+            الكمية
           </header>
           <output data-testid="text-concrete-weight">
             {cubicMeters(netWeightKg)} <small>م³</small>
