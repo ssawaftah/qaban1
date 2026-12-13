@@ -262,27 +262,14 @@ async function handleAuth(
         : null;
     if (!username || !password) return badRequest("أدخل اسم المستخدم وكلمة المرور.");
 
-    const user = await db.prepare(
-      "SELECT username, password_hash, salt FROM auth_users WHERE id = 1 AND username IS NOT NULL",
-    ).first<{username: string; password_hash: string; salt: string}>();
-    let valid = false;
-    if (typeof input.activation === "string" && /^[a-f0-9]{64}$/.test(input.activation)) {
-      if (Array.from(password).length < 14) return badRequest("اختر كلمة مرور من 14 حرفًا على الأقل.");
-      const salt = crypto.randomUUID();
-      const hash = await derivePassword(password, salt);
-      // Consume the invitation atomically, even if two browsers submit at once.
-      const result = await db.prepare(
-        `UPDATE auth_users SET username = ?, password_hash = ?, salt = ?,
-         activation_hash = NULL, activation_expires = NULL
-         WHERE id = 1 AND username IS NULL AND activation_hash = ? AND activation_expires > unixepoch()`,
-      ).bind(username, hash, salt, await sha256Hex(input.activation)).run();
-      if (result.meta?.changes !== 1) return badRequest("رابط التفعيل منتهي أو مستخدم. افتح صفحة الدخول العادية إذا سبق تفعيل الحساب.");
-      valid = true;
-    } else if (user) {
-      const hash = await derivePassword(password, user.salt);
-      valid = await constantTimeTextEqual(hash, user.password_hash) && username === user.username;
+    if (Array.from(password).length < 8 || !/\p{L}/u.test(password) || !/\p{Nd}/u.test(password)) {
+      return badRequest("كلمة المرور يجب أن تحتوي على 8 محارف على الأقل، منها حرف ورقم.");
     }
-    if (!valid) {
+    const user = await db.prepare("SELECT password FROM users WHERE username = ?")
+      .bind(username).first<{ password: string }>();
+    const [salt, expected] = user?.password.split("$") ?? ["missing", ""];
+    const hash = await derivePassword(password, salt);
+    if (!(await constantTimeTextEqual(hash, expected)) || !user) {
       const retrySeconds = await recordLoginFailure(db, clientHash, now);
       const response = json(
         { error: retrySeconds > 0 ? "محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجددًا." : "اسم المستخدم أو كلمة المرور غير صحيحة." },

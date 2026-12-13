@@ -31,20 +31,17 @@ function RoutedPages({ notify, onLogout }: {
   </Switch></Shell></RoutedErrorBoundary>;
 }
 
-type AuthState = 'checking' | 'authenticated' | 'signedOut' | 'setupError' | 'serviceError';
+type AuthState = 'checking' | 'authenticated' | 'signedOut' | 'serviceError';
 
 function LoginPage({
   onSuccess,
   onRetry,
-  setupError,
   serviceError,
 }: {
   onSuccess: () => void;
   onRetry: () => void;
-  setupError: boolean;
   serviceError: boolean;
 }) {
-  const activation = /^#activate=([a-f0-9]{64})$/.exec(window.location.hash)?.[1];
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -60,11 +57,10 @@ function LoginPage({
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ username, password, activation }),
+        body: JSON.stringify({ username, password }),
       });
       const result = await response.json().catch(() => null) as { error?: string } | null;
       if (response.ok) {
-        if (activation) window.history.replaceState(null, '', window.location.pathname);
         const session = await fetch(`${appBase}/api/auth/session`, {
           credentials: 'same-origin',
           cache: 'no-store',
@@ -100,12 +96,10 @@ function LoginPage({
       </div>
       <div className="login-heading">
 
-        <h1 id="login-title">{activation ? 'تفعيل حساب المدير' : 'تسجيل الدخول'}</h1><p>{activation ? 'اختر اسم المستخدم وكلمة مرور من 14 حرفًا على الأقل.' : 'نظام إدارة مرتجعات الباطون'}</p>
+        <h1 id="login-title">تسجيل الدخول</h1><p>نظام إدارة مرتجعات الباطون</p>
       </div>
 
-      {setupError && <div className="login-alert" role="alert">
-        إعداد الدخول غير مكتمل. يرجى التواصل مع مسؤول النظام.
-      </div>}
+
       {serviceError && <div className="login-alert" role="alert">
         تعذّر التحقق من جلسة الدخول. تحقق من الاتصال ثم أعد المحاولة.
       </div>}
@@ -135,8 +129,8 @@ function LoginPage({
               className="control"
               dir="ltr"
               type={showPassword ? 'text' : 'password'}
-              autoComplete={activation ? 'new-password' : 'current-password'}
-              minLength={activation ? 14 : undefined}
+              autoComplete="current-password"
+              minLength={8}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
@@ -152,8 +146,8 @@ function LoginPage({
             </button>
           </div>
         </div>
-        <button type="submit" className="btn btn-primary login-submit" disabled={busy || setupError}>
-          {busy ? 'جارٍ التحقق…' : activation ? 'تفعيل الحساب والدخول' : 'تسجيل الدخول'}
+        <button type="submit" className="btn btn-primary login-submit" disabled={busy}>
+          {busy ? 'جارٍ التحقق…' : 'تسجيل الدخول'}
         </button>
       </form>
       {serviceError && <button type="button" className="login-retry" onClick={onRetry}>إعادة المحاولة</button>}<div className="login-security-note"><ShieldCheck size={14}/>خاص بفريق الغد للباطون الجاهز</div>
@@ -177,9 +171,7 @@ function AppContent() {
         credentials: 'same-origin',
         cache: 'no-store',
       });
-      if (response.status === 503) {
-        setAuthState('setupError');
-      } else if (response.status === 401) {
+      if (response.status === 401) {
         setAuthState('signedOut');
       } else if (response.ok) {
         const result = await response.json() as { authenticated?: boolean };
@@ -236,7 +228,6 @@ function AppContent() {
     return <LoginPage
       onSuccess={handleLogin}
       onRetry={() => void checkSession()}
-      setupError={authState === 'setupError'}
       serviceError={authState === 'serviceError'}
     />;
   }

@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+import {pbkdf2Sync} from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -6,17 +6,20 @@ import { onRequest } from '../functions/[[path]].ts';
 const sql = new DatabaseSync(':memory:');
 for (const file of fs.readdirSync('migrations').filter(x=>x.endsWith('.sql')).sort()) sql.exec(fs.readFileSync('migrations/'+file,'utf8'));
 const DB={prepare(query){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(query).get(...args)??null},async all(){return {results:sql.prepare(query).all(...args)}},async run(){const r=sql.prepare(query).run(...args);return {meta:{changes:Number(r.changes)}}}}}};
-const env={DB,SCALE_API_TOKEN:'local-test-token-not-for-production-123',ADMIN_USERNAME:'admin-test',ADMIN_PASSWORD:'Only-for-local-tests-password'};
-const activation='a'.repeat(64);
-sql.prepare('INSERT INTO auth_users(id,activation_hash,activation_expires) VALUES(1,?,unixepoch()+60)').run(createHash('sha256').update(activation).digest('hex'));
+const env={DB,SCALE_API_TOKEN:'local-test-token-not-for-production-123',};
+const username='test-admin', password='Test1234';
+const salt='test-salt';
+const digest=pbkdf2Sync(password,salt,100000,32,'sha256').toString('base64');
+sql.prepare('INSERT INTO users(username,password) VALUES(?,?)').run(username,salt+'$'+digest);
 const login = (extra={}) => onRequest({request:new Request('https://example.test/api/auth/login',{
  method:'POST',headers:{'content-type':'application/json'},
- body:JSON.stringify({username:env.ADMIN_USERNAME,password:env.ADMIN_PASSWORD,...extra})
+ body:JSON.stringify({username,password,...extra})
 }),env,next:async()=>new Response('app')});
-assert.equal((await login()).status,401);
-assert.equal((await login({activation})).status,200);
-assert.equal((await login({activation})).status,400);
-assert.equal((await login({password:'incorrect'})).status,401);
+assert.equal((await login({password:'Test123'})).status,400);
+assert.equal((await login({password:'abcdefgh'})).status,400);
+assert.equal((await login({password:'12345678'})).status,400);
+assert.equal((await login({password:'Test1235'})).status,401);
+
 
 const send=(value,options={})=>onRequest({request:new Request('https://example.test/api/scale/weight',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+env.SCALE_API_TOKEN,...options.headers},body:typeof value==='string'?value:JSON.stringify(value)}),env:options.env??env,next:async()=>new Response('app')});
 assert.equal((await send({weightKg:0},{env:{...env,SCALE_API_TOKEN:undefined}})).status,503);
@@ -47,7 +50,7 @@ for (const weightKg of [-200000,-120,-0.5,0,200000,-120]) {
  assert.equal(sql.prepare('SELECT weight_kg FROM scale_latest').get().weight_kg,weightKg,'sign preserved in storage');
 }
 let r=await onRequest({request:new Request('https://example.test/api/scale/latest'),env,next:async()=>new Response('app')});assert.equal(r.status,401,'private reading requires login');
-r=await onRequest({request:new Request('https://example.test/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:env.ADMIN_USERNAME,password:env.ADMIN_PASSWORD})}),env,next:async()=>new Response('app')});
+r=await onRequest({request:new Request('https://example.test/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username,password})}),env,next:async()=>new Response('app')});
 assert.equal(r.status,200);const Cookie=r.headers.get('set-cookie').split(';')[0];
 r=await onRequest({request:new Request('https://example.test/api/scale/latest',{headers:{Cookie}}),env,next:async()=>new Response('app')});assert.equal(r.status,200);assert.equal((await r.json()).weightKg,-120);assert.equal(r.headers.get('cache-control'),'no-store');
 r=await send({weightKg:20},{env:{...env,DB:{prepare(){throw new Error('simulated database error')}}}});assert.equal(r.status,500);assert.match(r.headers.get('content-type'),/application\/json/);assert.ok((await r.json()).error,'database rejection caught by API');

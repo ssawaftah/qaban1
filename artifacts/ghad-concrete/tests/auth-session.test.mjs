@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto';
+import {pbkdf2Sync} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -6,21 +6,24 @@ import { onRequest } from '../functions/[[path]].ts';
 const sql=new DatabaseSync(':memory:');
 for(const file of ['0001_initial.sql','0002_authentication.sql','0004_admin.sql'])sql.exec(fs.readFileSync('migrations/'+file,'utf8'));
 const DB={prepare(query){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(query).get(...args)??null},async all(){return {results:sql.prepare(query).all(...args)}},async run(){const r=sql.prepare(query).run(...args);return {meta:{changes:Number(r.changes),last_row_id:Number(r.lastInsertRowid)}}}}}};
-const env={DB,ADMIN_USERNAME:'test-admin',ADMIN_PASSWORD:'Test-only-session-password',APP_BASE_PATH:'/'};
-const activation='a'.repeat(64);
-sql.prepare('INSERT INTO auth_users(id,activation_hash,activation_expires) VALUES(1,?,unixepoch()+60)').run(createHash('sha256').update(activation).digest('hex'));
+const env={DB,APP_BASE_PATH:'/'};
+const username='test-admin', password='Test1234';
+const salt='test-salt';
+const digest=pbkdf2Sync(password,salt,100000,32,'sha256').toString('base64');
+sql.prepare('INSERT INTO users(username,password) VALUES(?,?)').run(username,salt+'$'+digest);
 const login = (extra={}) => onRequest({request:new Request('https://example.test/api/auth/login',{
  method:'POST',headers:{'content-type':'application/json'},
- body:JSON.stringify({username:env.ADMIN_USERNAME,password:env.ADMIN_PASSWORD,...extra})
+ body:JSON.stringify({username,password,...extra})
 }),env,next:async()=>new Response('app')});
-assert.equal((await login()).status,401);
-assert.equal((await login({activation})).status,200);
-assert.equal((await login({activation})).status,400);
-assert.equal((await login({password:'incorrect'})).status,401);
+assert.equal((await login({password:'Test123'})).status,400);
+assert.equal((await login({password:'abcdefgh'})).status,400);
+assert.equal((await login({password:'12345678'})).status,400);
+assert.equal((await login({password:'Test1235'})).status,401);
+
 
 async function call(path, options={}) {return onRequest({request:new Request('https://example.test'+path,options),env,next:async()=>new Response('app')})}
 assert.equal((await call('/')).status,200);assert.equal((await call('/mixers')).status,200);assert.equal((await call('/api/mixers')).status,401);
-let r=await call('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:env.ADMIN_USERNAME,password:env.ADMIN_PASSWORD})});assert.equal(r.status,200);
+let r=await call('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username,password})});assert.equal(r.status,200);
 const setCookie=r.headers.get('set-cookie');
 assert.match(setCookie,/SameSite=None/);assert.match(setCookie,/Partitioned/);assert.match(setCookie,/HttpOnly/);assert.match(setCookie,/Secure/);
 const Cookie=setCookie.split(';')[0];
