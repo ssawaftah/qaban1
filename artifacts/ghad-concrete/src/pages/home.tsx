@@ -1,4 +1,4 @@
-import { MixerSelect } from '@/components/mixer-select';
+import { DriverSearch } from '@/components/driver-search';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'wouter';
@@ -29,6 +29,7 @@ export default function HomePage({ notify }: { notify: (message: string, error?:
   const summaryQuery = useGetDashboardSummary();
   const createOperation = useCreateOperation();
   const [mixerId, setMixerId] = useState('');
+  const [searchKey, setSearchKey] = useState(0);
   const [gross, setGross] = useState('');
   const [scaleLoading, setScaleLoading] = useState(false);
   const [scaleMessage, setScaleMessage] = useState('');
@@ -82,6 +83,7 @@ export default function HomePage({ notify }: { notify: (message: string, error?:
   };
 
   const clear = () => {
+    setSearchKey((key) => key + 1);
     setScaleMessage('');
     setGross('');
     setCustomer('');
@@ -161,14 +163,14 @@ export default function HomePage({ notify }: { notify: (message: string, error?:
           ) : (
             <fieldset disabled={pending} className="grid field-grid" onChange={() => setValidation('')}>
               <div className="field full">
-                <label htmlFor="weigh-mixer">الخلاطة</label>
-                <MixerSelect
+                <label htmlFor="weigh-mixer">السائق والمركبة</label>
+                <DriverSearch
+                  key={searchKey}
                   id="weigh-mixer"
                   testId="select-operation-mixer"
                   value={mixerId}
                   mixers={mixers}
-                  showTare
-                  placeholder="رقم المركبة أو اسم السائق"
+                  placeholder="اسم السائق أو آخر رقمين"
                   onChange={(v) => {
                     setMixerId(v);
                     setValidation('');
