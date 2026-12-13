@@ -267,9 +267,14 @@ async function handleAuth(
     }
     const user = await db.prepare("SELECT password FROM users WHERE username = ?")
       .bind(username).first<{ password: string }>();
-    const [salt, expected] = user?.password.split("$") ?? ["missing", ""];
+    // A direct D1 edit is converted once. Never accept a stored digest as a password.
+    const encoded = user?.password.match(/^([^$]+)\$([A-Za-z0-9+/]{43}=)$/);
+    const salt = encoded?.[1] ?? crypto.randomUUID();
     const hash = await derivePassword(password, salt);
-    if (!(await constantTimeTextEqual(hash, expected)) || !user) {
+    const matches = encoded
+      ? await constantTimeTextEqual(hash, encoded[2])
+      : await constantTimeTextEqual(password, user?.password ?? "");
+    if (!matches || !user) {
       const retrySeconds = await recordLoginFailure(db, clientHash, now);
       const response = json(
         { error: retrySeconds > 0 ? "محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجددًا." : "اسم المستخدم أو كلمة المرور غير صحيحة." },
@@ -277,6 +282,13 @@ async function handleAuth(
       );
       if (retrySeconds > 0) response.headers.set("retry-after", String(retrySeconds));
       return response;
+    }
+
+    if (!encoded) {
+      // Do not overwrite a concurrent password change.
+      const result = await db.prepare("UPDATE users SET password = ? WHERE username = ? AND password = ?")
+        .bind(salt + "$" + hash, username, user.password).run();
+      if (result.meta?.changes !== 1) return json({ error: "أعد محاولة تسجيل الدخول." }, 401);
     }
 
     await db.prepare("DELETE FROM auth_login_attempts WHERE client_hash = ?").bind(clientHash).run();

@@ -52,3 +52,14 @@ r=await call('/api/operations',{headers:{Cookie}});assert.equal((await r.json())
 r=await call('/api/auth/logout',{method:'POST',headers:{Cookie,Origin:'https://example.test'}});assert.equal(r.status,200);assert.match(r.headers.get('set-cookie'),/Partitioned/);assert.match(r.headers.get('set-cookie'),/Max-Age=0/);
 assert.equal((await call('/api/auth/session',{headers:{Cookie}})).status,401);
 console.log('PASS: Pages authentication, archive CRUD, date/client/mixer filters, historical weights, CSRF, explicit logout');
+
+sql.prepare('UPDATE users SET password=?').run('New12345');
+assert.equal((await login()).status,401);
+const stored = () => sql.prepare('SELECT password FROM users').get().password;
+assert.equal(stored(),'New12345');
+assert.equal((await login({password:'New12345'})).status,200);
+const upgraded = stored();
+assert.notEqual(upgraded,'New12345');
+assert.equal((await login({password:upgraded})).status,401);
+assert.equal((await login({password:'New12345'})).status,200);
+assert.equal(stored(),upgraded);
