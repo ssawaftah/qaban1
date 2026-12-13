@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -6,6 +7,17 @@ const sql = new DatabaseSync(':memory:');
 for (const file of fs.readdirSync('migrations').filter(x=>x.endsWith('.sql')).sort()) sql.exec(fs.readFileSync('migrations/'+file,'utf8'));
 const DB={prepare(query){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(query).get(...args)??null},async all(){return {results:sql.prepare(query).all(...args)}},async run(){const r=sql.prepare(query).run(...args);return {meta:{changes:Number(r.changes)}}}}}};
 const env={DB,SCALE_API_TOKEN:'local-test-token-not-for-production-123',ADMIN_USERNAME:'admin-test',ADMIN_PASSWORD:'Only-for-local-tests-password'};
+const activation='a'.repeat(64);
+sql.prepare('INSERT INTO auth_users(id,activation_hash,activation_expires) VALUES(1,?,unixepoch()+60)').run(createHash('sha256').update(activation).digest('hex'));
+const login = (extra={}) => onRequest({request:new Request('https://example.test/api/auth/login',{
+ method:'POST',headers:{'content-type':'application/json'},
+ body:JSON.stringify({username:env.ADMIN_USERNAME,password:env.ADMIN_PASSWORD,...extra})
+}),env,next:async()=>new Response('app')});
+assert.equal((await login()).status,401);
+assert.equal((await login({activation})).status,200);
+assert.equal((await login({activation})).status,400);
+assert.equal((await login({password:'incorrect'})).status,401);
+
 const send=(value,options={})=>onRequest({request:new Request('https://example.test/api/scale/weight',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+env.SCALE_API_TOKEN,...options.headers},body:typeof value==='string'?value:JSON.stringify(value)}),env:options.env??env,next:async()=>new Response('app')});
 assert.equal((await send({weightKg:0},{env:{...env,SCALE_API_TOKEN:undefined}})).status,503);
 assert.equal((await send({weightKg:0},{headers:{authorization:'Bearer wrong'}})).status,401);

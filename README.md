@@ -31,7 +31,7 @@ pnpm install --frozen-lockfile
 cp .dev.vars.example .dev.vars
 ```
 
-اضبط `ADMIN_USERNAME` و`ADMIN_PASSWORD` في `.dev.vars` بكلمة مرور لا تقل عن 14 حرفًا. لا ترفع هذا الملف إلى Git.
+يُحفظ حساب المدير في D1. بعد ترحيل القاعدة المحلية، أنشئ رمزًا عشوائيًا من 32 بايت بصيغة hex، واحفظ SHA-256 لنص الرمز بصيغة hex في auth_users ضمن صف id=1 وactivation_hash وactivation_expires (وقت الانتهاء بالثواني منذ Unix epoch). افتح /#activate= متبوعًا بالرمز لاختيار بيانات الدخول. يُستهلك الرمز مرة واحدة. لا ترفع الرمز أو ملف .dev.vars إلى Git.
 
 ```sh
 pnpm db:migrate:local
@@ -55,7 +55,7 @@ pnpm build
 - Build command: `pnpm run build`.
 - Build output directory: `dist/public`.
 - ربط قاعدة البيانات: `DB`، وقاعدة D1 الحالية المعرّفة في `wrangler.toml`.
-- متغيرا الإنتاج السريان: `ADMIN_USERNAME` و`ADMIN_PASSWORD`، و`APP_BASE_PATH` فارغ.
+- اترك APP_BASE_PATH فارغًا. جدول auth_users في D1 هو مصدر بيانات الدخول.
 
 لا تُطبّق الترحيلات على قاعدة الإنتاج تلقائيًا أثناء البناء. لم تتغير أسماء الترحيلات أو محتوياتها أو معرّف D1. لا تحذف أو تعِد إنشاء قاعدة البيانات عند نشر تحديثات الكود. أضف ترحيلًا جديدًا فقط إذا احتاج تعديل مستقبلي تغيير المخطط.
 

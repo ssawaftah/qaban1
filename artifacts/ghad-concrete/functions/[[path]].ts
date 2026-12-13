@@ -41,8 +41,6 @@ interface D1Database {
 interface Env {
   DB: D1Database;
   APP_BASE_PATH?: string;
-  ADMIN_USERNAME?: string;
-  ADMIN_PASSWORD?: string;
   SCALE_API_TOKEN?: string;
   SCALE_BRIDGE_TOKEN?: string;
 }
@@ -88,11 +86,13 @@ function normalizeBasePath(value = ""): string {
   return trimmed ? `/${trimmed}` : "";
 }
 
-function adminCredentials(env: Env): { username: string; password: string } | null {
-  const username = env.ADMIN_USERNAME?.trim();
-  const password = env.ADMIN_PASSWORD;
-  if (!username || !password || Array.from(password).length < 14) return null;
-  return { username, password };
+async function derivePassword(password: string, salt: string) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2", hash: "SHA-256", salt: encoder.encode(salt), iterations: 100000,
+  }, key, 256);
+  return btoa(String.fromCharCode(...new Uint8Array(bits)));
 }
 
 async function sha256Hex(value: string): Promise<string> {
@@ -231,14 +231,6 @@ async function handleAuth(
     return clearSessionCookie(json({ authenticated: false }), basePath);
   }
 
-  const credentials = adminCredentials(env);
-  if (!credentials) {
-    return json(
-      { error: "إعداد الدخول غير مكتمل. أضف ADMIN_USERNAME وحدد كلمة مرور لا تقل عن 14 حرفًا في ADMIN_PASSWORD ضمن إعدادات Cloudflare Pages." },
-      503,
-    );
-  }
-
   if (pathname === "/api/auth/session" && method === "GET") {
     return (await hasActiveSession(db, request))
       ? json({ authenticated: true })
@@ -270,11 +262,27 @@ async function handleAuth(
         : null;
     if (!username || !password) return badRequest("أدخل اسم المستخدم وكلمة المرور.");
 
-    const [usernameMatches, passwordMatches] = await Promise.all([
-      constantTimeTextEqual(username, credentials.username),
-      constantTimeTextEqual(password, credentials.password),
-    ]);
-    if (!usernameMatches || !passwordMatches) {
+    const user = await db.prepare(
+      "SELECT username, password_hash, salt FROM auth_users WHERE id = 1 AND username IS NOT NULL",
+    ).first<{username: string; password_hash: string; salt: string}>();
+    let valid = false;
+    if (typeof input.activation === "string" && /^[a-f0-9]{64}$/.test(input.activation)) {
+      if (Array.from(password).length < 14) return badRequest("اختر كلمة مرور من 14 حرفًا على الأقل.");
+      const salt = crypto.randomUUID();
+      const hash = await derivePassword(password, salt);
+      // Consume the invitation atomically, even if two browsers submit at once.
+      const result = await db.prepare(
+        `UPDATE auth_users SET username = ?, password_hash = ?, salt = ?,
+         activation_hash = NULL, activation_expires = NULL
+         WHERE id = 1 AND username IS NULL AND activation_hash = ? AND activation_expires > unixepoch()`,
+      ).bind(username, hash, salt, await sha256Hex(input.activation)).run();
+      if (result.meta?.changes !== 1) return badRequest("رابط التفعيل منتهي أو مستخدم. افتح صفحة الدخول العادية إذا سبق تفعيل الحساب.");
+      valid = true;
+    } else if (user) {
+      const hash = await derivePassword(password, user.salt);
+      valid = await constantTimeTextEqual(hash, user.password_hash) && username === user.username;
+    }
+    if (!valid) {
       const retrySeconds = await recordLoginFailure(db, clientHash, now);
       const response = json(
         { error: retrySeconds > 0 ? "محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجددًا." : "اسم المستخدم أو كلمة المرور غير صحيحة." },

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setBaseUrl } from '@/api';
-import { Building2, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { Building2, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import NotFound from '@/pages/not-found';
 import { Toasts, type Notice, Shell } from '@/components/shared';
@@ -44,6 +44,7 @@ function LoginPage({
   setupError: boolean;
   serviceError: boolean;
 }) {
+  const activation = /^#activate=([a-f0-9]{64})$/.exec(window.location.hash)?.[1];
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -59,10 +60,11 @@ function LoginPage({
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password, activation }),
       });
       const result = await response.json().catch(() => null) as { error?: string } | null;
       if (response.ok) {
+        if (activation) window.history.replaceState(null, '', window.location.pathname);
         const session = await fetch(`${appBase}/api/auth/session`, {
           credentials: 'same-origin',
           cache: 'no-store',
@@ -97,8 +99,8 @@ function LoginPage({
         <div className="brand-title">الغد للباطون الجاهز</div>
       </div>
       <div className="login-heading">
-        <div className="login-icon"><LockKeyhole size={19} /></div>
-        <h1 id="login-title">مرحبًا بعودتك</h1><p>سجّل الدخول إلى مساحة عمل الشركة.</p>
+
+        <h1 id="login-title">{activation ? 'تفعيل حساب المدير' : 'تسجيل الدخول'}</h1><p>{activation ? 'اختر اسم المستخدم وكلمة مرور من 14 حرفًا على الأقل.' : 'نظام إدارة مرتجعات الباطون'}</p>
       </div>
 
       {setupError && <div className="login-alert" role="alert">
@@ -133,7 +135,8 @@ function LoginPage({
               className="control"
               dir="ltr"
               type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
+              autoComplete={activation ? 'new-password' : 'current-password'}
+              minLength={activation ? 14 : undefined}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
@@ -150,10 +153,10 @@ function LoginPage({
           </div>
         </div>
         <button type="submit" className="btn btn-primary login-submit" disabled={busy || setupError}>
-          {busy ? 'جارٍ التحقق…' : 'دخول إلى النظام'}
+          {busy ? 'جارٍ التحقق…' : activation ? 'تفعيل الحساب والدخول' : 'تسجيل الدخول'}
         </button>
       </form>
-      {serviceError && <button type="button" className="login-retry" onClick={onRetry}>إعادة المحاولة</button>}<div className="login-security-note"><ShieldCheck size={14}/>دخول خاص بفريق إدارة الشركة</div>
+      {serviceError && <button type="button" className="login-retry" onClick={onRetry}>إعادة المحاولة</button>}<div className="login-security-note"><ShieldCheck size={14}/>خاص بفريق الغد للباطون الجاهز</div>
     </section>
   </main>;
 }
