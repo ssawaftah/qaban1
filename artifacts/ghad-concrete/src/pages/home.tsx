@@ -170,7 +170,6 @@ export default function HomePage({ notify }: { notify: (message: string, error?:
                   testId="select-operation-mixer"
                   value={mixerId}
                   mixers={mixers}
-                  placeholder="اسم السائق أو آخر رقمين"
                   onChange={(v) => {
                     setMixerId(v);
                     setValidation('');
@@ -280,7 +279,7 @@ export default function HomePage({ notify }: { notify: (message: string, error?:
         <div className="panel">
           <div className="panel-head">
             <h2>
-              رحلات اليوم <span className="count-badge">{summary?.todayOperationsCount ?? '—'}</span>
+              مرتجع اليوم <span className="count-badge">{summary?.todayOperationsCount ?? '—'}</span>
             </h2>
             <Link href="/archive">
               الأرشيف <ArrowLeft />
@@ -299,13 +298,13 @@ export default function HomePage({ notify }: { notify: (message: string, error?:
               </div>
             ))
           ) : (
-            <EmptyState title="لا توجد رحلات اليوم" />
+            <EmptyState title="لا توجد مرتجعات اليوم" />
           )}
         </div>
         <div className="panel totals">
           <div>
             <Boxes />
-            مرتجع اليوم<b>{summary ? cubicMeters(summary.todayConcreteKg) : '—'} م³</b>
+            إجمالي اليوم<b>{summary ? cubicMeters(summary.todayConcreteKg) : '—'} م³</b>
           </div>
           <Link href="/mixers">
             <Truck />

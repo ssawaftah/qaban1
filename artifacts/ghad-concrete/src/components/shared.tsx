@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Scale, Archive, Building2, CalendarDays, CircleHelp, LogOut, Truck } from 'lucide-react';
+import { Scale, Archive, CalendarDays, CircleHelp, LogOut, Truck } from 'lucide-react';
 
 export type Notice = { id: number; message: string; error?: boolean };
 
@@ -42,7 +42,7 @@ export function Shell({ children, onLogout }: { children: ReactNode; onLogout: (
         <div className="wrap bar">
           <Link href="/" className="identity">
             <span className="brand-mark">
-              <Building2 />
+              <img src="/favicon.svg?v=ghad1" alt="" />
             </span>
             الغد للباطون الجاهز
           </Link>

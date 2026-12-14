@@ -129,7 +129,7 @@
   --ink: #142941;
   --sub: #526578;
   --line: #dae2e9;
-  --orange: #ff9d40;
+  --yellow: #ffcc16;
   --paper: #f1f4f7;
 }
 body {
@@ -152,7 +152,7 @@ button:disabled {
   cursor: wait;
 }
 :focus-visible {
-  outline: 3px solid #ec8a32;
+  outline: 3px solid #a37d00;
   outline-offset: 3px;
 }
 svg {
@@ -214,14 +214,12 @@ h2,
   height: 38px;
 }
 .brand-mark {
-  background: var(--orange);
-  color: var(--ink);
   width: 43px;
   height: 43px;
 }
-.brand-mark svg {
-  width: 25px;
-  height: 25px;
+.brand-mark img {
+  width: 100%;
+  height: 100%;
 }
 nav {
   margin-inline-start: 3%;
@@ -255,7 +253,7 @@ nav a[aria-current] {
 }
 nav a[aria-current] svg,
 .ticket header svg {
-  color: var(--orange);
+  color: var(--yellow);
 }
 .today {
   margin-inline-start: auto;
@@ -316,7 +314,7 @@ h1 {
 h1 svg {
   width: 27px;
   height: 27px;
-  color: #b8530c;
+  color: #172e44;
 }
 h2,
 .panel-title,
@@ -372,8 +370,8 @@ label span {
 }
 .control:focus {
   outline: 0;
-  border-color: #ba6013;
-  box-shadow: 0 0 0 3px #ff982225;
+  border-color: #9a7500;
+  box-shadow: 0 0 0 3px #ffcc1636;
   background: white;
 }
 .control::placeholder,
@@ -384,7 +382,7 @@ label span {
   font-size: 15px;
 }
 .mixer-select-popover [cmdk-item][data-selected='true'] {
-  background: #fff1de;
+  background: #fff8d8;
   color: var(--ink);
 }
 .mixer-option-tare {
@@ -423,11 +421,11 @@ label span {
   white-space: nowrap;
 }
 .btn-primary {
-  background: var(--orange);
+  background: var(--yellow);
   color: #182637;
 }
 .btn-primary:hover {
-  background: #ffaf5a;
+  background: #ffda52;
 }
 .btn-danger,
 .danger:hover {
@@ -484,7 +482,7 @@ label span {
   font:
     800 clamp(44px, 4.5vw, 66px) / 1.45 Manrope,
     sans-serif;
-  color: #ffae59;
+  color: #ffd336;
   display: flex;
   gap: 12px;
   align-items: baseline;
@@ -608,8 +606,8 @@ tr:hover {
 }
 .stat:last-child .stat-icon,
 .status-amber {
-  background: #fff0d7;
-  color: #874600;
+  background: #fff5c7;
+  color: #705000;
 }
 .stat-label,
 .muted,

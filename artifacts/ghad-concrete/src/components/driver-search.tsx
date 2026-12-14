@@ -10,11 +10,10 @@ type Props = {
   testId: string;
   value: string;
   mixers: Mixer[];
-  placeholder: string;
   onChange: (value: string) => void;
 };
 
-export function DriverSearch({ id, testId, value, mixers, placeholder, onChange }: Props) {
+export function DriverSearch({ id, testId, value, mixers, onChange }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -55,7 +54,6 @@ export function DriverSearch({ id, testId, value, mixers, placeholder, onChange 
           aria-autocomplete="list"
           aria-activedescendant={open && active ? list + '-' + active.id : undefined}
           autoComplete="off"
-          placeholder={placeholder}
           data-testid={testId}
           value={selected ? selected.driverName + ' — ' + selected.vehicleNumber : query}
           onFocus={(e) => {

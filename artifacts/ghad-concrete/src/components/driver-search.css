@@ -13,8 +13,8 @@
   color: #526578;
 }
 .driver-input:focus-within {
-  border-color: #bc6319;
-  box-shadow: 0 0 0 3px #ff982225;
+  border-color: #9a7500;
+  box-shadow: 0 0 0 3px #ffcc1636;
   background: white;
 }
 .driver-input input {
@@ -26,10 +26,6 @@
   font-size: 16px;
   font-weight: 600;
   text-overflow: ellipsis;
-}
-.driver-input input::placeholder {
-  font-weight: 400;
-  color: #566a7e;
 }
 .driver-input button {
   width: 38px;
@@ -66,8 +62,8 @@
   overflow-wrap: anywhere;
 }
 .driver-results .highlight {
-  background: #fff1dc;
-  box-shadow: inset -3px 0 #f48a23;
+  background: #fff8d8;
+  box-shadow: inset -3px 0 #ffcc16;
 }
 .driver-results > div:hover {
   background: #edf3fa;
@@ -89,15 +85,12 @@
 }
 .driver-results strong {
   font-size: 19px;
-  color: #aa4504;
+  color: #795800;
 }
 @media (max-width: 480px) {
   .driver-input {
     gap: 5px;
     padding-right: 7px;
-  }
-  .driver-input input::placeholder {
-    font-size: 13px;
   }
   .driver-results > div {
     padding-inline: 6px;

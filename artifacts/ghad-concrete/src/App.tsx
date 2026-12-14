@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setBaseUrl } from '@/api';
-import { Building2, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import NotFound from '@/pages/not-found';
 import { Toasts, type Notice, Shell } from '@/components/shared';
@@ -108,7 +108,7 @@ function LoginPage({
         <section className="login-card" aria-labelledby="login-title">
           <div className="login-brand">
             <div className="brand-mark">
-              <Building2 />
+              <img src="/favicon.svg?v=ghad1" alt="" />
             </div>
             <div className="brand-title">الغد للباطون الجاهز</div>
           </div>
