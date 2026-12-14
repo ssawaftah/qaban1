@@ -739,6 +739,9 @@ td {
 .yard img {
   width: 92%;
 }
+.login-card .login-brand {
+  justify-content: center;
+}
 .login-heading {
   margin: 34px 0 24px;
 }
