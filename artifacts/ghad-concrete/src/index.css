@@ -508,8 +508,8 @@ label span {
   font-weight: 600;
 }
 .ticket img {
-  width: min(94%, 315px);
-  margin-top: auto;
+  width: min(100%, 360px);
+  margin-top: 10px;
 }
 .panel-head,
 .modal-head {
