@@ -11,7 +11,7 @@ function call(path, options = {}) {
 }
 
 test("Pages serves non-API routes and health checks work under a base path", async () => {
-  for (const path of ["/qaban/archive", "/qaban/apiary", "/qaban/mixer.svg"]) {
+  for (const path of ["/qaban/archive", "/qaban/tools", "/qaban/apiary", "/qaban/mixer.svg"]) {
     assert.equal(await (await call(path)).text(), "frontend");
   }
   assert.deepEqual(await (await call("/qaban/api/healthz")).json(), { status: "ok" });

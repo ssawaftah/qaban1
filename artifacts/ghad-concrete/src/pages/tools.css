@@ -1,0 +1,263 @@
+.cement-tool,
+.cement-below {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr);
+}
+.cement-tool .page-heading {
+  min-height: 38px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cement-tool .reset {
+  padding-inline: 0;
+  min-height: 38px;
+}
+.cement-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cement-fields label[for='cement-loadedVolume']::before,
+.cement-fields label[for='cement-remainingVolume']::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 6px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.cement-fields label[for='cement-remainingVolume']::before {
+  background: var(--yellow);
+}
+.cement-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.cement-input input {
+  text-align: right;
+  padding-left: 63px;
+  font: 700 19px Manrope, sans-serif;
+}
+.cement-input span,
+.cement-input svg {
+  position: absolute;
+  left: 12px;
+  color: var(--sub);
+  font-size: 14px;
+  pointer-events: none;
+}
+.cement-input select {
+  appearance: none;
+  padding-left: 34px;
+}
+.cement-input [aria-invalid='true'] {
+  border-color: #ae2939;
+}
+.cement-volume,
+.cement-feedback {
+  margin-top: 22px;
+}
+.cement-volume > div:first-child,
+.cement-details div,
+.cement-sum {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.cement-volume > div:first-child > span,
+.cement-details dt,
+.cement-batches dt {
+  color: var(--sub);
+}
+.cement-bar {
+  margin-top: 9px;
+  height: 7px;
+  border-radius: 6px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.cement-bar:has(span) {
+  background: var(--yellow);
+}
+.cement-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+.cement-result {
+  min-width: 0;
+  text-align: center;
+}
+.cement-result h2 {
+  justify-content: center;
+}
+.cement-result p {
+  color: #d7e4ef;
+}
+.cement-result .btn {
+  margin-top: 16px;
+}
+.cement-result .btn:disabled {
+  cursor: default;
+}
+.cement-dose {
+  font: 800 clamp(46px, 4.5vw, 64px)/1.4 Manrope, sans-serif;
+  color: #ffd336;
+}
+.cement-dose bdi,
+.cement-batches bdi,
+.cement-sum bdi,
+.cement-details bdi {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.cement-below {
+  gap: 22px;
+}
+.cement-below .panel {
+  display: flex;
+  flex-direction: column;
+}
+.cement-batches {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  padding-block: 20px;
+}
+.cement-batches > div {
+  padding-inline: 20px;
+}
+.cement-batches > div + div {
+  border-inline-start: 1px solid var(--line);
+}
+.cement-batches dt,
+.cement-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cement-batches dd {
+  margin-top: 6px;
+  font-weight: 600;
+}
+.cement-batches bdi {
+  font: 800 25px Manrope, sans-serif;
+}
+.cement-sum {
+  padding: 14px 24px;
+  background: #f8fafc;
+  border-top: 1px solid var(--line);
+}
+.cement-details {
+  flex: 1;
+  display: grid;
+  align-content: space-between;
+  padding: 14px 24px 18px;
+  gap: 10px;
+}
+.cement-details dd {
+  font-weight: 700;
+}
+.cement-note {
+  font-size: 14px;
+  align-items: flex-start;
+}
+@media (max-width: 1020px) {
+  .cement-batches > div {
+    padding-inline: 12px;
+  }
+  .cement-batches svg {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .cement-tool,
+  .cement-below {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cement-below {
+    gap: 14px;
+  }
+  .cement-tool .entry {
+    padding-top: 10px;
+  }
+  .cement-volume,
+  .cement-feedback {
+    margin-top: 15px;
+  }
+  .cement-input span,
+  .cement-input svg {
+    left: 8px;
+    font-size: 13px;
+  }
+  .cement-input input {
+    padding-left: 51px;
+    font-size: 17px;
+  }
+  .ticket.cement-result {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    text-align: right;
+  }
+  .cement-result h2 {
+    justify-content: flex-start;
+    font-size: 16px;
+  }
+  .cement-result .btn {
+    margin: 0;
+  }
+  .cement-dose {
+    font-size: 40px;
+  }
+  .cement-result .cement-dose small {
+    font-size: 16px;
+  }
+  .cement-result p,
+  .cement-details {
+    font-size: 14px;
+  }
+  .cement-sum,
+  .cement-details {
+    padding: 12px 15px;
+  }
+  .cement-batches {
+    text-align: center;
+  }
+  .cement-batches dt {
+    justify-content: center;
+    font-size: 13px;
+  }
+  .cement-batches > div {
+    padding-inline: 3px;
+  }
+  .cement-batches bdi {
+    font-size: 19px;
+  }
+}
+@media (max-width: 370px) {
+  .cement-tool .page-heading h2 {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .cement-tool .page-heading svg {
+    display: none;
+  }
+  .cement-tool .count-badge,
+  .cement-tool .reset {
+    font-size: 12px;
+  }
+  .cement-result .btn {
+    width: 100%;
+  }
+  .cement-input input {
+    font-size: 16px;
+  }
+  .cement-input select {
+    padding-left: 28px;
+  }
+}

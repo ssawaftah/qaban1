@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Scale, Archive, CalendarDays, CircleHelp, LogOut, Truck } from 'lucide-react';
+import { Scale, Archive, CalendarDays, CircleHelp, LogOut, Truck, Wrench } from 'lucide-react';
 
 export type Notice = { id: number; message: string; error?: boolean };
 
@@ -29,6 +29,7 @@ export function Shell({ children, onLogout }: { children: ReactNode; onLogout: (
     { href: '/', label: 'الميزان', Icon: Scale },
     { href: '/archive', label: 'الأرشيف', Icon: Archive },
     { href: '/mixers', label: 'الخلاطات', Icon: Truck },
+    { href: '/tools', label: 'أدواتي', Icon: Wrench },
   ];
   const today = new Intl.DateTimeFormat('ar-JO-u-nu-latn', {
     weekday: 'long',

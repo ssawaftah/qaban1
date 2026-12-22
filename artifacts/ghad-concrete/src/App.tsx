@@ -8,6 +8,7 @@ import { Toasts, type Notice, Shell } from '@/components/shared';
 import HomePage from '@/pages/home';
 import ArchivePage from '@/pages/archive';
 import MixersPage from '@/pages/mixers';
+import ToolsPage from '@/pages/tools';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 
 const queryClient = new QueryClient();
@@ -33,6 +34,9 @@ function RoutedPages({
           <Route path="/" component={() => <HomePage notify={notify} />} />
           <Route path="/archive" component={() => <ArchivePage notify={notify} />} />
           <Route path="/mixers" component={() => <MixersPage notify={notify} />} />
+          <Route path="/tools">
+            <ToolsPage notify={notify} />
+          </Route>
           <Route component={NotFound} />
         </Switch>
       </Shell>
