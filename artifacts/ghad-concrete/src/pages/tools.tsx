@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import {
-  Box, Calculator, ChevronDown, Copy, Layers3, RotateCcw, Scale, ShieldCheck, Weight,
+  Box, Calculator, ChevronDown, Layers3, RotateCcw, Scale, Weight,
 } from 'lucide-react';
 import { PageHeading } from '@/components/shared';
 import { calculateCement, type CementInputs } from '@/lib/cement';
@@ -25,38 +25,27 @@ const fields = [
 
 const number = new Intl.NumberFormat('en', { useGrouping: false, maximumFractionDigits: 6 });
 
-function Value({ value, unit, signed }: { value?: number; unit?: string; signed?: boolean }) {
+function Value({ value, unit }: { value?: number; unit?: string }) {
   if (value === undefined) return <>—</>;
   return (
     <span>
-      <bdi dir="ltr">{signed && value > 0 ? '+' : ''}{number.format(value)}</bdi>
+      <bdi dir="ltr">{number.format(value)}</bdi>
       {unit && <> {unit}</>}
     </span>
   );
 }
 
-export default function ToolsPage({ notify }: { notify: (message: string, error?: boolean) => void }) {
+export default function ToolsPage() {
   const [inputs, setInputs] = useState(example);
   const firstInput = useRef<HTMLInputElement>(null);
   const calculation = calculateCement(inputs);
   const result = calculation.ok ? calculation : undefined;
   const error = calculation.ok ? null : calculation;
   const isExample = fields.every(([key]) => inputs[key] === example[key]) && inputs.roundRatio;
-  const delta = result?.roundingDelta;
 
   function clear() {
     setInputs({ ...inputs, loadedVolume: '', remainingVolume: '', loadedDose: '', targetDose: '' });
     firstInput.current?.focus();
-  }
-
-  async function copyDose() {
-    if (!result) return;
-    try {
-      await navigator.clipboard.writeText(String(result.dose));
-      notify('تم نسخ العيار ' + number.format(result.dose) + ' كغم/م³');
-    } catch {
-      notify('تعذّر النسخ التلقائي. حدّد رقم العيار وانسخه يدويًا.', true);
-    }
   }
 
   return (
@@ -150,60 +139,33 @@ export default function ToolsPage({ notify }: { notify: (message: string, error?
               )}
             </p>
           </div>
-          <button type="button" className="btn btn-primary" disabled={!result} onClick={copyDose}>
-            <Copy /> نسخ العيار
-          </button>
-          <img src="/mixer.svg" alt="" />
         </aside>
       </section>
 
-      <div className="cement-below">
-        <section className="panel" aria-labelledby="batch-title">
-          <div className="panel-head">
-            <h2 id="batch-title"><Layers3 /> توزيع الباتشات</h2>
-            <span className="count-badge">بالتساوي</span>
+      <section className="panel" aria-labelledby="batch-title">
+        <div className="panel-head">
+          <h2 id="batch-title"><Layers3 /> توزيع الباتشات</h2>
+          <span className="count-badge">بالتساوي</span>
+        </div>
+        <dl className="cement-batches" aria-live="polite">
+          <div>
+            <dt><Box /> عدد الباتشات</dt>
+            <dd><Value value={result?.batchCount} /></dd>
           </div>
-          <dl className="cement-batches" aria-live="polite">
-            <div>
-              <dt><Box /> عدد الباتشات</dt>
-              <dd><Value value={result?.batchCount} /></dd>
-            </div>
-            <div>
-              <dt><Scale /> حجم كل باتش</dt>
-              <dd><Value value={result?.batchVolume} unit="م³" /></dd>
-            </div>
-            <div>
-              <dt><Weight /> إسمنت كل باتش</dt>
-              <dd><Value value={result?.batchMass} unit="كغم" /></dd>
-            </div>
-          </dl>
-          <div className="cement-sum">
-            <span>إسمنت الكمية المتبقية</span>
-            <strong><Value value={result?.remainingMass} unit="كغم" /></strong>
+          <div>
+            <dt><Scale /> حجم كل باتش</dt>
+            <dd><Value value={result?.batchVolume} unit="م³" /></dd>
           </div>
-        </section>
-
-        <section className="panel" aria-labelledby="details-title">
-          <div className="panel-head"><h2 id="details-title">تفاصيل الحساب</h2></div>
-          <dl className="cement-details">
-            <div><dt>فرق العيار</dt><dd><Value value={result?.doseDifference} unit="كغم/م³" signed /></dd></div>
-            <div><dt>نسبة المحمّل إلى المتبقي</dt><dd><Value value={result?.ratio} /></dd></div>
-            <div><dt>فرق الإسمنت قبل التقريب</dt><dd><Value value={result?.requiredExtra} unit="كغم" signed /></dd></div>
-            <div>
-              <dt>أثر التقريب على الحمولة</dt>
-              <dd aria-live="polite">
-                {delta === undefined ? '—' : delta === 0 ? 'لا يوجد فرق' : (
-                  <>{delta > 0 ? 'زيادة' : 'نقص'} <Value value={Math.abs(delta)} unit="كغم" /></>
-                )}
-              </dd>
-            </div>
-          </dl>
-        </section>
-      </div>
-      <p className="cement-note muted">
-        <ShieldCheck />
-        الحاسبة لوزن الإسمنت فقط. راجع مسؤول الجودة قبل اعتماد الكسر المطلوب.
-      </p>
+          <div>
+            <dt><Weight /> إسمنت كل باتش</dt>
+            <dd><Value value={result?.batchMass} unit="كغم" /></dd>
+          </div>
+        </dl>
+        <div className="cement-sum">
+          <span>إسمنت الكمية المتبقية</span>
+          <strong><Value value={result?.remainingMass} unit="كغم" /></strong>
+        </div>
+      </section>
     </>
   );
 }

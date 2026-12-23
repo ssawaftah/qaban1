@@ -35,7 +35,7 @@ function RoutedPages({
           <Route path="/archive" component={() => <ArchivePage notify={notify} />} />
           <Route path="/mixers" component={() => <MixersPage notify={notify} />} />
           <Route path="/tools">
-            <ToolsPage notify={notify} />
+            <ToolsPage />
           </Route>
           <Route component={NotFound} />
         </Switch>
