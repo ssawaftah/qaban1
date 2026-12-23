@@ -100,7 +100,7 @@ export function QuickNotes() {
                     else editors.current.delete(note.id);
                   }}
                   aria-label={'ملاحظة ' + (index + 1)}
-                  dir="auto"
+                  dir="rtl"
                   placeholder="اكتب ملاحظة…"
                   value={note.text}
                   onChange={event => apply({ type: 'edit', id: note.id, text: event.target.value })}
