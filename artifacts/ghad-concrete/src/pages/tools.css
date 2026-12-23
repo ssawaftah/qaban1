@@ -7,12 +7,39 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.cement-tool .reset {
-  padding-inline: 0;
+.cement-tool .entry {
+  display: flex;
+  flex-direction: column;
+}
+.cement-tool .cement-settings-button {
+  padding: 8px 12px;
   min-height: 38px;
+  gap: 7px;
+  font-size: 14px;
+}
+.cement-settings-button svg {
+  width: 17px;
+  height: 17px;
 }
 .cement-fields {
+  flex: 1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+}
+.modal.cement-settings-dialog {
+  width: min(420px, calc(100% - 24px));
+  margin: auto;
+  padding: 0;
+}
+.cement-settings-dialog::backdrop {
+  background: #071c33a6;
+  backdrop-filter: blur(4px);
+}
+.cement-settings-dialog .actions .btn-primary {
+  flex: 1;
+}
+.cement-settings-dialog .error-box {
+  margin-top: 14px;
 }
 .cement-fields label[for='cement-loadedVolume']::before,
 .cement-fields label[for='cement-remainingVolume']::before {
@@ -227,10 +254,11 @@
     font-size: 16px;
     gap: 5px;
   }
-  .cement-tool .page-heading svg {
+  .cement-tool .page-heading h2 svg {
     display: none;
   }
-  .cement-tool .reset {
+  .cement-tool .cement-settings-button {
+    padding-inline: 8px;
     font-size: 12px;
   }
   .cement-input input {

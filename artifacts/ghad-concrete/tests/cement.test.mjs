@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculateCement } from '../src/lib/cement.ts';
+import { calculateCement, emptyCementInputs, isValidCementCapacity, parseCementSettings } from '../src/lib/cement.ts';
 
 const example = {
   loadedDose: '250', targetDose: '270', loadedVolume: '7.86', remainingVolume: '3.14',
@@ -55,4 +55,31 @@ test('incomplete, invalid or impossible corrections do not return a dose', () =>
   }
   assert.equal(run({ loadedDose: '540', loadedVolume: '1', remainingVolume: '1' }).ok, false);
   assert.equal(run({ loadedDose: '500' }).ok, false);
+});
+
+test('a new calculator has blank load fields and retains only the settings', () => {
+  const defaults = parseCementSettings(null);
+  assert.deepEqual(defaults, { capacity: '2', roundRatio: true });
+  const settings = parseCementSettings(JSON.stringify({ capacity: '1.8', roundRatio: false,
+    loadedDose: '250', remainingVolume: '3.14' }));
+  assert.deepEqual(settings, { capacity: '1.8', roundRatio: false });
+  const inputs = emptyCementInputs(settings);
+  assert.deepEqual(inputs, { loadedDose: '', targetDose: '', loadedVolume: '', remainingVolume: '',
+    capacity: '1.8', roundRatio: false });
+  assert.equal(calculateCement(inputs).ok, false);
+  assert.equal(calculateCement({ ...inputs, loadedDose: '250', targetDose: '270',
+    loadedVolume: '4.5', remainingVolume: '5.5' }).batchCount, 4);
+});
+
+test('saved capacity accepts localized decimals and rejects invalid settings', () => {
+  assert.equal(isValidCementCapacity('١٫٨'), true);
+  assert.equal(isValidCementCapacity('2.001'), true);
+  for (const capacity of ['', '0', '-1', 'abc', '1.2345', '1e2', '9999999999999']) {
+    assert.equal(isValidCementCapacity(capacity), false);
+    assert.deepEqual(parseCementSettings(JSON.stringify({ capacity, roundRatio: false })),
+      { capacity: '2', roundRatio: true });
+  }
+  for (const invalid of ['not json', 'null', '{}', '{"capacity":"1.8","roundRatio":"false"}']) {
+    assert.deepEqual(parseCementSettings(invalid), { capacity: '2', roundRatio: true });
+  }
 });

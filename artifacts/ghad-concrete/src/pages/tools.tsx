@@ -1,26 +1,26 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import {
-  Box, Calculator, ChevronDown, Layers3, RotateCcw, Scale, Weight,
+  Box, Calculator, Check, ChevronDown, Layers3, RotateCcw, Scale, Settings, Weight, X,
 } from 'lucide-react';
 import { PageHeading } from '@/components/shared';
-import { calculateCement, type CementInputs } from '@/lib/cement';
+import { calculateCement, emptyCementInputs, isValidCementCapacity, parseCementSettings, type CementSettings } from '@/lib/cement';
 import './tools.css';
 
-const example: CementInputs = {
-  loadedDose: '250',
-  targetDose: '270',
-  loadedVolume: '7.86',
-  remainingVolume: '3.14',
-  capacity: '2',
-  roundRatio: true,
-};
+const settingsKey = 'ghad.cement-settings.v1';
+
+function loadSettings(): CementSettings {
+  try {
+    return parseCementSettings(window.localStorage.getItem(settingsKey));
+  } catch {
+    return parseCementSettings(null);
+  }
+}
 
 const fields = [
   ['loadedDose', 'عيار المحمّل', 'كغم/م³'],
   ['targetDose', 'العيار المطلوب', 'كغم/م³'],
   ['loadedVolume', 'الحجم المحمّل', 'م³'],
   ['remainingVolume', 'الحجم المتبقي', 'م³'],
-  ['capacity', 'سعة الخلاط', 'م³'],
 ] as const;
 
 const number = new Intl.NumberFormat('en', { useGrouping: false, maximumFractionDigits: 6 });
@@ -36,16 +36,50 @@ function Value({ value, unit }: { value?: number; unit?: string }) {
 }
 
 export default function ToolsPage() {
-  const [inputs, setInputs] = useState(example);
+  const [inputs, setInputs] = useState(() => emptyCementInputs(loadSettings()));
+  const [draft, setDraft] = useState<CementSettings>(() => loadSettings());
+  const [settingsError, setSettingsError] = useState('');
+  const settingsDialog = useRef<HTMLDialogElement>(null);
+  const capacityInput = useRef<HTMLInputElement>(null);
+  const settingsButton = useRef<HTMLButtonElement>(null);
   const firstInput = useRef<HTMLInputElement>(null);
   const calculation = calculateCement(inputs);
   const result = calculation.ok ? calculation : undefined;
   const error = calculation.ok ? null : calculation;
-  const isExample = fields.every(([key]) => inputs[key] === example[key]) && inputs.roundRatio;
 
   function clear() {
-    setInputs({ ...inputs, loadedVolume: '', remainingVolume: '', loadedDose: '', targetDose: '' });
+    setInputs(emptyCementInputs(inputs));
     firstInput.current?.focus();
+  }
+
+  function openSettings() {
+    setDraft({ capacity: inputs.capacity, roundRatio: inputs.roundRatio });
+    setSettingsError('');
+    settingsDialog.current?.showModal();
+    capacityInput.current?.focus();
+    capacityInput.current?.select();
+  }
+
+  function closeSettings() {
+    settingsDialog.current?.close();
+  }
+
+  function saveSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!isValidCementCapacity(draft.capacity)) {
+      setSettingsError('أدخل سعة أكبر من صفر بما لا يزيد عن ثلاث منازل عشرية.');
+      capacityInput.current?.focus();
+      return;
+    }
+    const next = { capacity: draft.capacity.trim(), roundRatio: draft.roundRatio };
+    setInputs((current) => ({ ...current, ...next }));
+    try {
+      window.localStorage.setItem(settingsKey, JSON.stringify(next));
+    } catch {
+      setSettingsError('تم تطبيق الإعدادات، لكن تعذّر حفظها في المتصفح. ستبقى حتى مغادرة الصفحة.');
+      return;
+    }
+    closeSettings();
   }
 
   return (
@@ -60,11 +94,15 @@ export default function ToolsPage() {
         <div className="entry">
           <div className="page-heading">
             <h2 id="cement-title"><Calculator /> حاسبة فرق الإسمنت</h2>
-            {!isExample && (
-              <button type="button" className="reset" onClick={() => setInputs(example)}>
-                استعادة المثال
-              </button>
-            )}
+            <button
+              ref={settingsButton}
+              type="button"
+              className="btn btn-secondary cement-settings-button"
+              onClick={openSettings}
+              aria-haspopup="dialog"
+            >
+              <Settings aria-hidden="true" /> الإعدادات
+            </button>
           </div>
 
           <div className="grid cement-fields">
@@ -83,7 +121,6 @@ export default function ToolsPage() {
                       inputMode="decimal"
                       maxLength={12}
                       autoComplete="off"
-                      placeholder="—"
                       value={inputs[key]}
                       aria-invalid={invalid}
                       aria-describedby={invalid ? 'cement-error' : undefined}
@@ -96,21 +133,6 @@ export default function ToolsPage() {
                 </div>
               );
             })}
-            <div className="field">
-              <label htmlFor="cement-ratio">تقريب نسبة الحجمين</label>
-              <div className="cement-input">
-                <select
-                  id="cement-ratio"
-                  className="control"
-                  value={inputs.roundRatio ? 'tenth' : 'full'}
-                  onChange={(event) => setInputs({ ...inputs, roundRatio: event.target.value === 'tenth' })}
-                >
-                  <option value="tenth">منزلة واحدة</option>
-                  <option value="full">بدون تقريب</option>
-                </select>
-                <ChevronDown aria-hidden="true" />
-              </div>
-            </div>
           </div>
 
           {error?.message ? (
@@ -161,6 +183,74 @@ export default function ToolsPage() {
           </section>
         </aside>
       </section>
+
+      <dialog
+        ref={settingsDialog}
+        className="modal cement-settings-dialog"
+        aria-labelledby="cement-settings-title"
+        onClose={() => settingsButton.current?.focus()}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            const bounds = event.currentTarget.getBoundingClientRect();
+            if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                event.clientY < bounds.top || event.clientY > bounds.bottom) closeSettings();
+          }
+        }}
+      >
+        <div className="modal-head">
+          <h2 id="cement-settings-title"><Settings aria-hidden="true" /> إعدادات الحاسبة</h2>
+          <button type="button" className="icon-btn" aria-label="إغلاق الإعدادات" onClick={closeSettings}>
+            <X />
+          </button>
+        </div>
+        <form className="modal-body" onSubmit={saveSettings}>
+          <div className="grid cement-settings-fields">
+            <div className="field">
+              <label htmlFor="cement-capacity">سعة الخلاط</label>
+              <div className="cement-input">
+                <input
+                  ref={capacityInput}
+                  id="cement-capacity"
+                  className="control"
+                  type="text"
+                  dir="ltr"
+                  inputMode="decimal"
+                  maxLength={12}
+                  autoComplete="off"
+                  value={draft.capacity}
+                  aria-invalid={!!settingsError && !isValidCementCapacity(draft.capacity)}
+                  aria-describedby={settingsError ? 'cement-settings-error' : undefined}
+                  onChange={(event) => {
+                    setDraft({ ...draft, capacity: event.target.value });
+                    setSettingsError('');
+                  }}
+                />
+                <span aria-hidden="true">م³</span>
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="cement-ratio">تقريب نسبة الحجمين</label>
+              <div className="cement-input">
+                <select
+                  id="cement-ratio"
+                  className="control"
+                  value={draft.roundRatio ? 'tenth' : 'full'}
+                  onChange={(event) => setDraft({ ...draft, roundRatio: event.target.value === 'tenth' })}
+                >
+                  <option value="tenth">منزلة واحدة</option>
+                  <option value="full">بدون تقريب</option>
+                </select>
+                <ChevronDown aria-hidden="true" />
+              </div>
+            </div>
+          </div>
+          {settingsError && <div className="error-box" id="cement-settings-error" role="alert">{settingsError}</div>}
+          <div className="actions">
+            <button type="submit" className="btn btn-primary"><Check /> حفظ الإعدادات</button>
+            <button type="button" className="btn btn-secondary" onClick={closeSettings}>إلغاء</button>
+          </div>
+        </form>
+      </dialog>
     </>
   );
 }

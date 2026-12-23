@@ -7,6 +7,21 @@ export type CementInputs = {
   roundRatio: boolean;
 };
 
+export type CementSettings = Pick<CementInputs, 'capacity' | 'roundRatio'>;
+
+const defaultCementSettings: CementSettings = { capacity: '2', roundRatio: true };
+
+export function emptyCementInputs(settings: CementSettings): CementInputs {
+  return {
+    loadedDose: '',
+    targetDose: '',
+    loadedVolume: '',
+    remainingVolume: '',
+    capacity: settings.capacity,
+    roundRatio: settings.roundRatio,
+  };
+}
+
 type Field = Exclude<keyof CementInputs, 'roundRatio'>;
 
 // Store volumes in litres and cement doses in grams per m³. Half steps
@@ -19,6 +34,26 @@ function thousandths(value: string): bigint | null {
   if (!/^(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(normalized)) return null;
   const [whole, fraction = ''] = normalized.split('.');
   return BigInt(whole + fraction.padEnd(3, '0'));
+}
+
+export function isValidCementCapacity(value: string): boolean {
+  if (value.length > 12) return false;
+  const capacity = thousandths(value);
+  return capacity !== null && capacity > 0n;
+}
+
+export function parseCementSettings(stored: string | null): CementSettings {
+  try {
+    const value: unknown = JSON.parse(stored ?? 'null');
+    if (value && typeof value === 'object' && 'capacity' in value && 'roundRatio' in value
+      && typeof value.capacity === 'string' && isValidCementCapacity(value.capacity)
+      && typeof value.roundRatio === 'boolean') {
+      return { capacity: value.capacity, roundRatio: value.roundRatio };
+    }
+  } catch {
+    // Corrupt or unavailable storage falls back to the calculator defaults.
+  }
+  return { ...defaultCementSettings };
 }
 
 // Round a non-negative quotient to the nearest whole unit, halves up.
