@@ -9,6 +9,7 @@ import HomePage from '@/pages/home';
 import ArchivePage from '@/pages/archive';
 import MixersPage from '@/pages/mixers';
 import ToolsPage from '@/pages/tools';
+import { QuickNotes } from '@/components/quick-notes';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 
 const queryClient = new QueryClient();
@@ -37,6 +38,7 @@ function RoutedPages({
           <Route path="/tools">
             <ToolsPage />
           </Route>
+          <Route path="/notes" component={QuickNotes} />
           <Route component={NotFound} />
         </Switch>
       </Shell>

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Plus, StickyNote, X } from 'lucide-react';
+import { PageHeading } from './shared';
 import { changeQuickNotes, parseQuickNotes, QUICK_NOTES_KEY, type QuickNote, type QuickNoteChange } from '@/lib/quick-notes';
 import './quick-notes.css';
 
@@ -16,7 +17,6 @@ export function QuickNotes() {
   const current = useRef(notes);
   const storageFailed = useRef(false);
   const [saveError, setSaveError] = useState(false);
-  const track = useRef<HTMLDivElement>(null);
   const editors = useRef(new Map<string, HTMLTextAreaElement>());
   const focusNext = useRef<string | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -37,8 +37,7 @@ export function QuickNotes() {
     if (!focusNext.current) return;
     const editor = editors.current.get(focusNext.current);
     focusNext.current = null;
-    if (track.current) track.current.scrollLeft = 0;
-    editor?.focus({ preventScroll: true });
+    editor?.focus();
   }, [notes]);
 
   function apply(change: QuickNoteChange) {
@@ -75,52 +74,57 @@ export function QuickNotes() {
   }
 
   return (
-    <aside className="quick-notes-dock" aria-label="الملاحظات السريعة">
-      <div className="quick-notes-wrap">
-        {saveError && (
-          <p className="quick-notes-error" role="alert">تعذّر حفظ الملاحظات في المتصفح. ستبقى التعديلات مؤقتة حتى يتاح الحفظ.</p>
-        )}
-        <div className="quick-notes-row">
-          <button
-            type="button"
-            ref={addButton}
-            className="quick-notes-add"
-            aria-label="إضافة ملاحظة"
-            title="إضافة ملاحظة"
-            onClick={add}
-          >
-            <Plus aria-hidden="true" />
-          </button>
-          {notes.length > 0 && (
-            <div className="quick-notes-track" ref={track} role="list" aria-label="الملاحظات">
-              {notes.map((note, index) => (
-                <article className="quick-note-paper" role="listitem" key={note.id} dir="rtl">
-                  <textarea
-                    ref={element => {
-                      if (element) editors.current.set(note.id, element);
-                      else editors.current.delete(note.id);
-                    }}
-                    aria-label={'ملاحظة ' + (index + 1)}
-                    dir="auto"
-                    placeholder="اكتب ملاحظة…"
-                    value={note.text}
-                    onChange={event => apply({ type: 'edit', id: note.id, text: event.target.value })}
-                  />
-                  <button
-                    type="button"
-                    className="quick-note-delete"
-                    aria-label="حذف الملاحظة نهائيًا"
-                    title="حذف الملاحظة نهائيًا"
-                    onClick={() => remove(note.id)}
-                  >
-                    <X aria-hidden="true" />
-                  </button>
-                </article>
-              ))}
-            </div>
-          )}
+    <>
+      <PageHeading title="ملاحظاتي">
+        <button type="button" ref={addButton} className="btn btn-primary" onClick={add}>
+          <Plus aria-hidden="true" />
+          إضافة ملاحظة
+        </button>
+      </PageHeading>
+      {saveError && (
+        <p className="quick-notes-error" role="alert">تعذّر حفظ الملاحظات في المتصفح. قد تفقد التعديلات عند مغادرة الصفحة.</p>
+      )}
+      {notes.length === 0 ? (
+        <div className="quick-notes-empty">
+          <StickyNote aria-hidden="true" />
+          <p>لا توجد ملاحظات بعد</p>
         </div>
-      </div>
-    </aside>
+      ) : (
+        <div className="quick-notes-grid" role="list" aria-label="الملاحظات">
+          {notes.map((note, index) => (
+            <article className="quick-note" role="listitem" key={note.id}>
+              <div className="quick-note-paper">
+                <textarea
+                  ref={element => {
+                    if (element) editors.current.set(note.id, element);
+                    else editors.current.delete(note.id);
+                  }}
+                  aria-label={'ملاحظة ' + (index + 1)}
+                  dir="auto"
+                  placeholder="اكتب ملاحظة…"
+                  value={note.text}
+                  onChange={event => apply({ type: 'edit', id: note.id, text: event.target.value })}
+                  onKeyDown={event => {
+                    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+                    event.preventDefault();
+                    apply({ type: 'edit', id: note.id, text: event.currentTarget.value });
+                    if (!storageFailed.current) event.currentTarget.blur();
+                  }}
+                />
+                <button
+                  type="button"
+                  className="quick-note-delete"
+                  aria-label="حذف الملاحظة نهائيًا"
+                  title="حذف الملاحظة نهائيًا"
+                  onClick={() => remove(note.id)}
+                >
+                  <X aria-hidden="true" />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </>
   );
 }

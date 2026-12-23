@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { QuickNotes } from './quick-notes';
 import { Link, useLocation } from 'wouter';
-import { Scale, Archive, CalendarDays, CircleHelp, LogOut, Truck, Wrench } from 'lucide-react';
+import { Scale, Archive, CalendarDays, CircleHelp, LogOut, StickyNote, Truck, Wrench } from 'lucide-react';
 
 export type Notice = { id: number; message: string; error?: boolean };
 
@@ -31,6 +30,7 @@ export function Shell({ children, onLogout }: { children: ReactNode; onLogout: (
     { href: '/archive', label: 'الأرشيف', Icon: Archive },
     { href: '/mixers', label: 'الخلاطات', Icon: Truck },
     { href: '/tools', label: 'أدواتي', Icon: Wrench },
+    { href: '/notes', label: 'ملاحظاتي', Icon: StickyNote },
   ];
   const today = new Intl.DateTimeFormat('ar-JO-u-nu-latn', {
     weekday: 'long',
@@ -40,35 +40,32 @@ export function Shell({ children, onLogout }: { children: ReactNode; onLogout: (
   }).format(new Date());
   return (
     <div className="app-shell" dir="rtl">
-      <div className="app-shell-content">
-        <header className="mast">
-          <div className="wrap bar">
-            <Link href="/" className="identity">
-              <span className="brand-mark">
-                <img src="/favicon.svg?v=ghad1" alt="" />
-              </span>
-              الغد للباطون الجاهز
-            </Link>
-            <nav aria-label="التنقل الرئيسي">
-              {links.map(({ href, label, Icon }) => (
-                <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>
-                  <Icon />
-                  {label}
-                </Link>
-              ))}
-            </nav>
-            <span className="today">
-              <CalendarDays />
-              {today}
+      <header className="mast">
+        <div className="wrap bar">
+          <Link href="/" className="identity">
+            <span className="brand-mark">
+              <img src="/favicon.svg?v=ghad1" alt="" />
             </span>
-            <button className="exit" onClick={onLogout} aria-label="تسجيل الخروج" title="تسجيل الخروج">
-              <LogOut />
-            </button>
-          </div>
-        </header>
-        <main className="wrap workspace">{children}</main>
-      </div>
-      <QuickNotes />
+            الغد للباطون الجاهز
+          </Link>
+          <nav aria-label="التنقل الرئيسي">
+            {links.map(({ href, label, Icon }) => (
+              <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>
+                <Icon />
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <span className="today">
+            <CalendarDays />
+            {today}
+          </span>
+          <button className="exit" onClick={onLogout} aria-label="تسجيل الخروج" title="تسجيل الخروج">
+            <LogOut />
+          </button>
+        </div>
+      </header>
+      <main className="wrap workspace">{children}</main>
     </div>
   );
 }
