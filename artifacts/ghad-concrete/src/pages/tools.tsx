@@ -60,9 +60,7 @@ export default function ToolsPage() {
         <div className="entry">
           <div className="page-heading">
             <h2 id="cement-title"><Calculator /> حاسبة فرق الإسمنت</h2>
-            {isExample ? (
-              <span className="count-badge">بيانات المثال</span>
-            ) : (
+            {!isExample && (
               <button type="button" className="reset" onClick={() => setInputs(example)}>
                 استعادة المثال
               </button>
@@ -139,32 +137,29 @@ export default function ToolsPage() {
               )}
             </p>
           </div>
-        </aside>
-      </section>
 
-      <section className="panel" aria-labelledby="batch-title">
-        <div className="panel-head">
-          <h2 id="batch-title"><Layers3 /> توزيع الباتشات</h2>
-          <span className="count-badge">بالتساوي</span>
-        </div>
-        <dl className="cement-batches" aria-live="polite">
-          <div>
-            <dt><Box /> عدد الباتشات</dt>
-            <dd><Value value={result?.batchCount} /></dd>
-          </div>
-          <div>
-            <dt><Scale /> حجم كل باتش</dt>
-            <dd><Value value={result?.batchVolume} unit="م³" /></dd>
-          </div>
-          <div>
-            <dt><Weight /> إسمنت كل باتش</dt>
-            <dd><Value value={result?.batchMass} unit="كغم" /></dd>
-          </div>
-        </dl>
-        <div className="cement-sum">
-          <span>إسمنت الكمية المتبقية</span>
-          <strong><Value value={result?.remainingMass} unit="كغم" /></strong>
-        </div>
+          <section className="cement-batch-panel" aria-labelledby="batch-title">
+            <h2 id="batch-title"><Layers3 /> توزيع الباتشات</h2>
+            <dl className="cement-batches" aria-live="polite">
+              <div>
+                <dt><Box /> عدد الباتشات</dt>
+                <dd><Value value={result?.batchCount} /></dd>
+              </div>
+              <div>
+                <dt><Scale /> حجم كل باتش</dt>
+                <dd><Value value={result?.batchVolume} unit="م³" /></dd>
+              </div>
+              <div>
+                <dt><Weight /> إسمنت كل باتش</dt>
+                <dd><Value value={result?.batchMass} unit="كغم" /></dd>
+              </div>
+            </dl>
+            <div className="cement-sum">
+              <span>إسمنت الكمية المتبقية</span>
+              <strong><Value value={result?.remainingMass} unit="كغم" /></strong>
+            </div>
+          </section>
+        </aside>
       </section>
     </>
   );
